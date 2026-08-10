@@ -6,7 +6,7 @@ from jose import jwt, JWTError
 
 from app.core.database import engine, Base, get_db
 from app.models import models
-from app.services import auth_service
+from app.services import auth_service , food_service
 from pydantic import BaseModel
 
 # Create DB tables
@@ -35,6 +35,17 @@ class UserResponse(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+class FoodResponse(BaseModel):
+    id: int
+    usda_id: str
+    name: str
+    calories_per_100g: float
+    protein_per_100g: float
+    carbs_per_100g: float
+    fat_per_100g: float
+
+    model_config = {"from_attributes": True}
 
 # --- Auth Dependency ---
 def get_current_user(
@@ -90,3 +101,23 @@ def login(credentials: LoginRequest, db: Session = Depends(get_db)):
 def read_users_me(current_user: models.User = Depends(get_current_user)):
     # If the user makes it here, the JWT was valid
     return current_user
+
+# --- Food Endpoints ---
+@app.get("/foods/search")
+async def search_foods(query: str, current_user: models.User = Depends(get_current_user)):
+    """Search USDA database by keyword."""
+    if not query:
+        raise HTTPException(status_code=400, detail="Query string is required")
+    return await food_service.search_usda_foods(query)
+
+@app.get("/foods/{usda_id}", response_model=FoodResponse)
+async def get_food_details(
+    usda_id: str, 
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Retrieve food details. Serves from local cache or fetches & caches from USDA."""
+    food = await food_service.get_and_cache_food(db, usda_id)
+    if not food:
+        raise HTTPException(status_code=404, detail="Food item not found")
+    return food
