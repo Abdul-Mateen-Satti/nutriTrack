@@ -18,6 +18,7 @@ class User(Base):
     weight_kg = Column(Float, nullable=True)
     height_cm = Column(Float, nullable=True)
     activity_level = Column(String, nullable=True) 
+    goal = Column(String, nullable=True, default="maintenance")  # "weight_loss" | "maintenance" | "weight_gain"
 
     # Relationships
     logs = relationship("FoodLogEntry", back_populates="user")
