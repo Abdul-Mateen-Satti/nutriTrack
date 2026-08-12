@@ -1,7 +1,4 @@
-# app/models/models.py
-from sqlalchemy import Column, Integer, String, Float, ForeignKey, Date, DateTime
-from sqlalchemy.sql import func
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey
 from app.core.database import Base
 
 class User(Base):
@@ -10,18 +7,12 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    
-    # Stats for BMR/TDEE calculation
-    dob = Column(Date, nullable=True) 
+    dob = Column(Date, nullable=True)
     gender = Column(String, nullable=True)
     weight_kg = Column(Float, nullable=True)
     height_cm = Column(Float, nullable=True)
-    activity_level = Column(String, nullable=True) 
-    goal = Column(String, nullable=True, default="maintenance")  # "weight_loss" | "maintenance" | "weight_gain"
-
-    # Relationships
-    logs = relationship("FoodLogEntry", back_populates="user")
+    activity_level = Column(String, nullable=True, default="sedentary")
+    goal = Column(String, nullable=True, default="maintenance")
 
 class SavedFood(Base):
     __tablename__ = "saved_foods"
@@ -30,39 +21,45 @@ class SavedFood(Base):
     usda_id = Column(String, unique=True, index=True, nullable=False)
     name = Column(String, nullable=False)
     
-    # Standardized to per 100g
+    # Macros per 100g
     calories_per_100g = Column(Float, nullable=False)
     protein_per_100g = Column(Float, nullable=False)
     carbs_per_100g = Column(Float, nullable=False)
     fat_per_100g = Column(Float, nullable=False)
 
-    logs = relationship("FoodLogEntry", back_populates="food")
+    # Micronutrients per 100g
+    vitamin_c_per_100g = Column(Float, default=0.0)
+    vitamin_d_per_100g = Column(Float, default=0.0)
+    vitamin_a_per_100g = Column(Float, default=0.0)
+    vitamin_b12_per_100g = Column(Float, default=0.0)
+    calcium_per_100g = Column(Float, default=0.0)
+    iron_per_100g = Column(Float, default=0.0)
+    magnesium_per_100g = Column(Float, default=0.0)
+    zinc_per_100g = Column(Float, default=0.0)
 
 class FoodLogEntry(Base):
     __tablename__ = "food_log_entries"
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    
-    # Traceability back to the cache
     saved_food_id = Column(Integer, ForeignKey("saved_foods.id"), nullable=False)
-    
+    food_name_at_log = Column(String, nullable=False)
     quantity_g = Column(Float, nullable=False)
     logged_date = Column(Date, nullable=False)
-    meal_type = Column(String, nullable=True) # e.g., Breakfast, Lunch
-    
-    # --- The Snapshot ---
-    # We will copy the food name so if the cache is ever purged, history survives.
-    food_name_at_log = Column(String, nullable=False) 
-    
-    # Calculated totals for the specific quantity_g logged, frozen in time.
+    meal_type = Column(String, nullable=False)
+
+    # Macro snapshots
     calories = Column(Float, nullable=False)
     protein_g = Column(Float, nullable=False)
     carbs_g = Column(Float, nullable=False)
     fat_g = Column(Float, nullable=False)
 
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-
-    # Relationships
-    user = relationship("User", back_populates="logs")
-    food = relationship("SavedFood", back_populates="logs")
+    # Micronutrient snapshots
+    vitamin_c = Column(Float, default=0.0)
+    vitamin_d = Column(Float, default=0.0)
+    vitamin_a = Column(Float, default=0.0)
+    vitamin_b12 = Column(Float, default=0.0)
+    calcium = Column(Float, default=0.0)
+    iron = Column(Float, default=0.0)
+    magnesium = Column(Float, default=0.0)
+    zinc = Column(Float, default=0.0)
