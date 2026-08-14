@@ -135,7 +135,6 @@ def explain_daily_log(daily_summary: dict, targets: dict, gender: str = "male") 
 
 def answer_nutrition_question(question: str, recent_logs: list, targets: dict, profile: dict) -> str:
     context = format_weekly_context(recent_logs, targets, profile)
-    print(context)
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
         messages=[

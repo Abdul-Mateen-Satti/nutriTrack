@@ -1,0 +1,14 @@
+{
+  "name": "NutriTrack",
+  "short_name": "NutriTrack",
+  "description": "Track your food, understand your nutrition, get real guidance.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F2EA",
+  "theme_color": "#1F4D3A",
+  "orientation": "portrait",
+   "icons": [
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    ]
+}

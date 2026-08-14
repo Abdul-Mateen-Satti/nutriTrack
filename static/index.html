@@ -1,0 +1,798 @@
+<!-- app/static/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>NutriTrack</title>
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#1F4D3A">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #F7F2EA;
+    --card: #FFFFFF;
+    --card-2: #FDFBF7;
+    --forest: #1F4D3A;
+    --forest-light: #2E6650;
+    --coral: #FF6B4A;
+    --coral-light: #FFE4DB;
+    --gold: #E8A93A;
+    --gold-light: #FCEFD8;
+    --ink: #1B2620;
+    --ink-soft: #5C6B62;
+    --ink-faint: #93A099;
+    --danger: #C1473A;
+    --danger-light: #FBE6E3;
+    --success: #3F8E5D;
+    --success-light: #E4F3E9;
+    --border: rgba(27,38,32,0.08);
+    --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --stat: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding-bottom: 84px;
+  }
+
+  button { font-family: var(--sans); cursor: pointer; }
+  input, select { font-family: var(--sans); }
+
+  #auth-screen {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .auth-card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 32px 26px;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 24px 60px -24px rgba(27,38,32,0.25);
+  }
+  .auth-logo {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: var(--forest); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; margin-bottom: 18px;
+  }
+  .auth-title { font-family: var(--stat); font-size: 1.6rem; font-weight: 600; margin: 0 0 4px; }
+  .auth-sub { color: var(--ink-soft); font-size: 0.92rem; margin: 0 0 22px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: var(--card-2);
+    font-size: 0.95rem; color: var(--ink);
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--forest); }
+
+  .btn-primary {
+    width: 100%; padding: 14px; border: none; border-radius: 14px;
+    background: var(--forest); color: #fff; font-weight: 600; font-size: 0.95rem;
+    margin-top: 6px; transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary.coral { background: var(--coral); }
+
+  .auth-toggle { text-align: center; margin-top: 18px; font-size: 0.88rem; color: var(--ink-soft); }
+  .auth-toggle a { color: var(--forest); font-weight: 600; text-decoration: none; cursor: pointer; }
+
+  .auth-error {
+    background: var(--danger-light); color: var(--danger);
+    font-size: 0.85rem; padding: 10px 12px; border-radius: 10px;
+    margin-bottom: 14px; display: none;
+  }
+  .auth-error.show { display: block; }
+
+  #app-shell { display: none; }
+
+  .app-header {
+    background: var(--forest); color: #fff;
+    padding: 20px 20px 40px;
+    border-radius: 0 0 28px 28px;
+  }
+  .app-header .greeting { font-size: 0.85rem; opacity: 0.75; margin: 0 0 2px; }
+  .app-header .headline { font-family: var(--stat); font-size: 1.4rem; font-weight: 600; margin: 0; }
+
+  .content { padding: 0 18px; margin-top: -26px; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .card {
+    background: var(--card); border-radius: 18px;
+    padding: 20px; margin-bottom: 16px;
+    box-shadow: 0 10px 30px -18px rgba(27,38,32,0.18);
+  }
+  .card-title {
+    font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--ink-soft); margin: 0 0 14px;
+  }
+
+  .ring-wrap { display: flex; align-items: center; gap: 20px; }
+  .ring-svg { flex-shrink: 0; }
+  .ring-stats { flex: 1; }
+  .ring-num { font-family: var(--stat); font-size: 2rem; font-weight: 700; line-height: 1; }
+  .ring-label { font-size: 0.8rem; color: var(--ink-soft); margin-top: 4px; }
+  .ring-target { font-size: 0.78rem; color: var(--ink-faint); margin-top: 8px; }
+
+  .macro-bars { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .macro-row { display: flex; align-items: center; gap: 10px; }
+  .macro-name { width: 58px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); }
+  .macro-track { flex: 1; height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+  .macro-fill { height: 100%; border-radius: 4px; }
+  .macro-val { width: 52px; text-align: right; font-size: 0.78rem; font-weight: 600; font-family: var(--stat); }
+
+  .meal-group { margin-bottom: 14px; }
+  .meal-heading { font-size: 0.82rem; font-weight: 700; color: var(--ink-soft); margin: 0 0 8px; text-transform: capitalize; }
+  .food-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-top: 1px solid var(--border);
+  }
+  .food-row:first-child { border-top: none; }
+  .food-emoji-tile {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    background: var(--gold-light);
+  }
+  .food-info { flex: 1; min-width: 0; }
+  .food-name { font-size: 0.88rem; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .food-meta { font-size: 0.76rem; color: var(--ink-soft); margin: 2px 0 0; }
+  .food-cal { font-family: var(--stat); font-size: 0.88rem; font-weight: 700; color: var(--forest); flex-shrink: 0; }
+
+  .empty-msg { color: var(--ink-faint); font-size: 0.88rem; text-align: center; padding: 20px 0; }
+
+  .search-bar { display: flex; gap: 8px; margin-bottom: 6px; }
+  .search-bar input { flex: 1; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--border); font-size: 0.92rem; }
+  .search-bar button {
+    padding: 0 16px; border: none; border-radius: 12px; background: var(--forest); color: #fff; font-weight: 600;
+  }
+
+  .result-card {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px; border-radius: 14px; background: var(--card-2);
+    margin-top: 10px; cursor: pointer; border: 1.5px solid transparent;
+    transition: border-color 0.15s ease;
+  }
+  .result-card:hover { border-color: var(--border); }
+  .result-card.expanded { border-color: var(--forest); background: var(--card); }
+
+  .log-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: none; width: 100%; }
+  .log-form.show { display: block; }
+  .log-form-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .log-form-row input, .log-form-row select {
+    flex: 1; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.88rem;
+  }
+  .log-preview { font-size: 0.8rem; color: var(--ink-soft); margin-bottom: 10px; }
+  .log-preview strong { color: var(--forest); font-family: var(--stat); }
+
+  .chat-scroll { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; max-height: 50vh; overflow-y: auto; }
+  .bubble { max-width: 85%; padding: 12px 14px; border-radius: 16px; font-size: 0.88rem; line-height: 1.55; white-space: pre-wrap; }
+  .bubble.user { align-self: flex-end; background: var(--forest); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.ai { align-self: flex-start; background: var(--card-2); color: var(--ink); border-bottom-left-radius: 4px; }
+  .bubble.ai.loading { color: var(--ink-faint); font-style: italic; }
+
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input-row input { flex: 1; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--border); font-size: 0.9rem; }
+  .chat-input-row button { padding: 0 16px; border: none; border-radius: 12px; background: var(--coral); color: #fff; font-weight: 600; }
+
+  .explain-btn {
+    width: 100%; padding: 12px; border: none; border-radius: 12px;
+    background: var(--gold-light); color: #7A4E0F; font-weight: 600; font-size: 0.88rem;
+    margin-bottom: 14px;
+  }
+
+  .disclaimer { font-size: 0.72rem; color: var(--ink-faint); text-align: center; margin-top: 10px; line-height: 1.5; }
+
+  .profile-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .profile-row .field { flex: 1; margin-bottom: 0; }
+
+  .logout-btn {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--danger);
+    background: transparent; color: var(--danger); font-weight: 600; font-size: 0.88rem; margin-top: 8px;
+  }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card); border-top: 1px solid var(--border);
+    display: flex; padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; background: none; border: none; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; padding: 6px 0; color: var(--ink-faint);
+  }
+  .nav-btn .nav-icon { font-size: 20px; }
+  .nav-btn .nav-label { font-size: 0.66rem; font-weight: 600; }
+  .nav-btn.active { color: var(--forest); }
+
+  .toast {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 30px;
+    font-size: 0.82rem; z-index: 200; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+  .toast.err { background: var(--danger); }
+
+  @media (min-width: 480px) {
+    .content, .app-header { max-width: 460px; margin-left: auto; margin-right: auto; }
+    .bottom-nav { max-width: 460px; left: 50%; transform: translateX(-50%); border-radius: 20px 20px 0 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">N</div>
+    <h1 class="auth-title" id="auth-title">Welcome back</h1>
+    <p class="auth-sub" id="auth-sub">Log in to see today's progress.</p>
+
+    <p class="auth-error" id="auth-error"></p>
+
+    <div class="field">
+      <label for="auth-email">Email</label>
+      <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="auth-password">Password</label>
+      <input type="password" id="auth-password" placeholder="At least 8 characters" autocomplete="current-password">
+    </div>
+
+    <button class="btn-primary" id="auth-submit-btn" onclick="submitAuth()">Log in</button>
+
+    <p class="auth-toggle" id="auth-toggle-text">
+      New here? <a onclick="toggleAuthMode()">Create an account</a>
+    </p>
+  </div>
+</div>
+
+<div id="app-shell">
+  <div class="app-header">
+    <p class="greeting" id="greeting-text">Good day</p>
+    <p class="headline" id="headline-text">Let's see today</p>
+  </div>
+
+  <div class="content">
+
+    <div class="view active" id="view-today">
+      <div class="card">
+        <p class="card-title">Today's calories</p>
+        <div class="ring-wrap">
+          <svg class="ring-svg" width="104" height="104" viewBox="0 0 104 104">
+            <circle cx="52" cy="52" r="44" fill="none" stroke="var(--bg)" stroke-width="12"/>
+            <circle id="ring-progress" cx="52" cy="52" r="44" fill="none" stroke="var(--coral)" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"
+              transform="rotate(-90 52 52)"/>
+          </svg>
+          <div class="ring-stats">
+            <div class="ring-num" id="ring-eaten">0</div>
+            <div class="ring-label">calories logged</div>
+            <div class="ring-target" id="ring-target">Target: —</div>
+          </div>
+        </div>
+
+        <div class="macro-bars" id="macro-bars"></div>
+      </div>
+
+      <div class="card">
+        <p class="card-title">Today's log</p>
+        <div id="today-entries"><p class="empty-msg">Nothing logged yet — add something from the Log tab.</p></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-log">
+      <div class="card">
+        <p class="card-title">Search foods</p>
+        <div class="search-bar">
+          <input type="text" id="search-input" placeholder="e.g. chicken breast" autocomplete="off" onkeydown="if(event.key==='Enter') searchFoods()">
+          <button onclick="searchFoods()">Search</button>
+        </div>
+        <div id="search-results"></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-coach">
+      <div class="card">
+        <p class="card-title">Your AI coach</p>
+        <button class="explain-btn" onclick="explainToday()">Explain my day</button>
+        <div class="chat-scroll" id="chat-scroll"></div>
+        <div class="chat-input-row">
+          <input type="text" id="coach-input" placeholder="Ask about your nutrition..." onkeydown="if(event.key==='Enter') askCoach()">
+          <button onclick="askCoach()">Send</button>
+        </div>
+        <p class="disclaimer">General nutrition education only — not medical advice. Talk to a doctor or registered dietitian for personal concerns.</p>
+      </div>
+    </div>
+
+    <div class="view" id="view-profile">
+      <div class="card">
+        <p class="card-title">Your profile</p>
+        <div class="field">
+            <label>Username</label>
+            <input type="text" id="p-username" placeholder="What should we call you?">
+        </div>
+        <div class="profile-row">
+          <div class="field"><label>Date of birth</label><input type="date" id="p-dob"></div>
+          <div class="field"><label>Gender</label>
+            <select id="p-gender"><option value="male">Male</option><option value="female">Female</option></select>
+          </div>
+        </div>
+        <div class="profile-row">
+          <div class="field"><label>Weight (kg)</label><input type="number" id="p-weight" step="0.1"></div>
+          <div class="field"><label>Height (cm)</label><input type="number" id="p-height" step="0.1"></div>
+        </div>
+        <div class="field">
+          <label>Activity level</label>
+          <select id="p-activity">
+            <option value="sedentary">Sedentary</option>
+            <option value="lightly_active">Lightly active</option>
+            <option value="moderately_active">Moderately active</option>
+            <option value="very_active">Very active</option>
+            <option value="extra_active">Extra active</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Goal</label>
+          <select id="p-goal">
+            <option value="weight_loss">Weight loss</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="weight_gain">Weight gain</option>
+          </select>
+        </div>
+        <button class="btn-primary coral" onclick="saveProfile()">Save profile</button>
+        <button class="logout-btn" onclick="logout()">Log out</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="bottom-nav" id="bottom-nav" style="display:none;">
+  <button class="nav-btn active" data-view="today" onclick="switchView('today')">
+    <span class="nav-icon">&#9679;</span><span class="nav-label">Today</span>
+  </button>
+  <button class="nav-btn" data-view="log" onclick="switchView('log')">
+    <span class="nav-icon">&#43;</span><span class="nav-label">Log</span>
+  </button>
+  <button class="nav-btn" data-view="coach" onclick="switchView('coach')">
+    <span class="nav-icon">&#9993;</span><span class="nav-label">Coach</span>
+  </button>
+  <button class="nav-btn" data-view="profile" onclick="switchView('profile')">
+    <span class="nav-icon">&#9737;</span><span class="nav-label">Profile</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = "";
+  let token = localStorage.getItem("nutritrack_token") || null;
+  let currentTargets = null;
+
+  const FOOD_EMOJI = [
+    [/chicken|poultry|turkey/i, "\u{1F357}"],
+    [/egg/i, "\u{1F95A}"],
+    [/beef|steak|meat|pork/i, "\u{1F969}"],
+    [/fish|salmon|tuna|shrimp|seafood/i, "\u{1F41F}"],
+    [/rice/i, "\u{1F35A}"],
+    [/bread|roti|chappati|naan|toast/i, "\u{1F35E}"],
+    [/pasta|noodle|spaghetti/i, "\u{1F35D}"],
+    [/mango/i, "\u{1F96D}"],
+    [/apple/i, "\u{1F34E}"],
+    [/banana/i, "\u{1F34C}"],
+    [/orange|citrus/i, "\u{1F34A}"],
+    [/berry|strawberr|blueberr/i, "\u{1F353}"],
+    [/potato/i, "\u{1F954}"],
+    [/vegetable|broccoli|spinach|kale|lettuce|greens|salad/i, "\u{1F966}"],
+    [/milk|dairy|cheese|yogurt/i, "\u{1F95B}"],
+    [/nut|almond|peanut|cashew/i, "\u{1F95C}"],
+    [/bean|lentil|legume|chickpea/i, "\u{1FAD8}"],
+    [/avocado/i, "\u{1F951}"],
+    [/oil|butter|ghee/i, "\u{1F9C8}"],
+    [/sugar|candy|sweet|dessert|cake/i, "\u{1F370}"],
+    [/coffee/i, "\u{2615}"],
+    [/tea/i, "\u{1F375}"],
+    [/water/i, "\u{1F4A7}"],
+  ];
+  function foodEmoji(name) {
+    for (const [re, emoji] of FOOD_EMOJI) { if (re.test(name)) return emoji; }
+    return "\u{1F37D}\uFE0F";
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function showToast(msg, isErr) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (isErr ? " err" : "");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function authHeaders() {
+    return token ? { "Authorization": "Bearer " + token } : {};
+  }
+
+  let authMode = "login";
+  function toggleAuthMode() {
+    authMode = authMode === "login" ? "signup" : "login";
+    document.getElementById("auth-title").textContent = authMode === "login" ? "Welcome back" : "Create your account";
+    document.getElementById("auth-sub").textContent = authMode === "login" ? "Log in to see today's progress." : "Takes less than a minute.";
+    document.getElementById("auth-submit-btn").textContent = authMode === "login" ? "Log in" : "Sign up";
+    document.getElementById("auth-toggle-text").innerHTML = authMode === "login"
+      ? 'New here? <a onclick="toggleAuthMode()">Create an account</a>'
+      : 'Already have an account? <a onclick="toggleAuthMode()">Log in</a>';
+    document.getElementById("auth-error").classList.remove("show");
+  }
+
+  async function submitAuth() {
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  const errEl = document.getElementById("auth-error");
+  const btn = document.getElementById("auth-submit-btn");
+  errEl.classList.remove("show");
+
+  if (!email || !password) { errEl.textContent = "Enter your email and password."; errEl.classList.add("show"); return; }
+
+  btn.disabled = true;
+  btn.textContent = "Please wait...";
+
+  try {
+    if (authMode === "signup") {
+      const signupRes = await fetch(API + "/signup", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      if (!signupRes.ok) {
+        let message = "Signup failed. Please try again.";
+        try {
+          const err = await signupRes.json();
+          message = err.detail || message;
+        } catch (parseErr) {
+          // Response wasn't JSON (likely a server crash) — keep the generic message
+        }
+        throw new Error(message);
+      }
+    }
+
+      const loginRes = await fetch(API + "/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const loginData = await loginRes.json();
+      if (!loginRes.ok) throw new Error(loginData.detail || "Login failed.");
+
+      token = loginData.access_token;
+      localStorage.setItem("nutritrack_token", token);
+      await enterApp();
+    } catch (e) {
+      errEl.textContent = e.message;
+      errEl.classList.add("show");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = authMode === "login" ? "Log in" : "Sign up";
+    }
+  }
+
+  function logout() {
+    token = null;
+    localStorage.removeItem("nutritrack_token");
+    resetAppState();
+    document.getElementById("app-shell").style.display = "none";
+    document.getElementById("bottom-nav").style.display = "none";
+    document.getElementById("auth-screen").style.display = "flex";
+  }
+
+async function enterApp() {
+    resetAppState();
+
+    document.getElementById("auth-screen").style.display = "none";
+    document.getElementById("app-shell").style.display = "block";
+    document.getElementById("bottom-nav").style.display = "flex";
+
+    const meRes = await fetch(API + "/me", { headers: authHeaders() });
+    if (!meRes.ok) { logout(); return; }
+    const me = await meRes.json();
+
+    const displayName = me.username || me.email.split("@")[0];
+    document.getElementById("greeting-text").textContent = "Hey " + displayName;
+    document.getElementById("headline-text").textContent = "Here's today's picture";
+
+    if (me.username) document.getElementById("p-username").value = me.username;
+    if (me.dob) document.getElementById("p-dob").value = me.dob;
+    if (me.gender) document.getElementById("p-gender").value = me.gender;
+    if (me.weight_kg) document.getElementById("p-weight").value = me.weight_kg;
+    if (me.height_cm) document.getElementById("p-height").value = me.height_cm;
+    if (me.activity_level) document.getElementById("p-activity").value = me.activity_level;
+    if (me.goal) document.getElementById("p-goal").value = me.goal;
+
+    await loadTargetsAndToday();
+}
+
+  function switchView(name) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + name).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+    if (name === "today") loadTargetsAndToday();
+  }
+
+  async function loadTargetsAndToday() {
+    try {
+      const targetsRes = await fetch(API + "/me/targets", { headers: authHeaders() });
+      currentTargets = targetsRes.ok ? await targetsRes.json() : null;
+    } catch (e) { currentTargets = null; }
+
+    try {
+      const logsRes = await fetch(API + "/logs/today", { headers: authHeaders() });
+      const logs = await logsRes.json();
+      renderToday(logs);
+    } catch (e) {
+      showToast("Could not load today's log.", true);
+    }
+  }
+
+  function renderToday(daily) {
+    const target = currentTargets ? currentTargets.target_calories : null;
+    const eaten = daily.total_calories || 0;
+
+    document.getElementById("ring-eaten").textContent = Math.round(eaten);
+    document.getElementById("ring-target").textContent = target ? ("Target: " + Math.round(target) + " kcal") : "Complete your profile for a target";
+
+    const circumference = 276.5;
+    const pct = target ? Math.min(eaten / target, 1) : 0;
+    document.getElementById("ring-progress").style.strokeDashoffset = circumference * (1 - pct);
+
+    const macros = [
+      { name: "Protein", val: daily.total_protein_g || 0, color: "var(--gold)" },
+      { name: "Carbs", val: daily.total_carbs_g || 0, color: "var(--coral)" },
+      { name: "Fat", val: daily.total_fat_g || 0, color: "var(--forest-light)" },
+    ];
+    const maxMacro = Math.max(...macros.map(m => m.val), 1);
+    document.getElementById("macro-bars").innerHTML = macros.map(m => `
+      <div class="macro-row">
+        <div class="macro-name">${m.name}</div>
+        <div class="macro-track"><div class="macro-fill" style="width:${(m.val / maxMacro) * 100}%; background:${m.color};"></div></div>
+        <div class="macro-val">${Math.round(m.val)}g</div>
+      </div>
+    `).join("");
+
+    const entriesEl = document.getElementById("today-entries");
+    if (!daily.entries || daily.entries.length === 0) {
+      entriesEl.innerHTML = '<p class="empty-msg">Nothing logged yet — add something from the Log tab.</p>';
+      return;
+    }
+
+    const groups = {};
+    daily.entries.forEach(e => {
+      const meal = e.meal_type || "other";
+      groups[meal] = groups[meal] || [];
+      groups[meal].push(e);
+    });
+
+    entriesEl.innerHTML = Object.keys(groups).map(meal => `
+      <div class="meal-group">
+        <p class="meal-heading">${escapeHtml(meal)}</p>
+        ${groups[meal].map(e => `
+          <div class="food-row">
+            <div class="food-emoji-tile">${foodEmoji(e.food_name_at_log || "")}</div>
+            <div class="food-info">
+              <p class="food-name">${escapeHtml(e.food_name_at_log || (e.quantity_g + "g logged item"))}</p>
+              <p class="food-meta">${e.quantity_g}g &middot; ${Math.round(e.protein_g)}P / ${Math.round(e.carbs_g)}C / ${Math.round(e.fat_g)}F</p>
+            </div>
+            <div class="food-cal">${Math.round(e.calories)}</div>
+          </div>
+        `).join("")}
+      </div>
+    `).join("");
+  }
+
+  async function searchFoods() {
+    const query = document.getElementById("search-input").value.trim();
+    const resultsEl = document.getElementById("search-results");
+    if (!query) return;
+
+    resultsEl.innerHTML = '<p class="empty-msg">Searching...</p>';
+    try {
+      const res = await fetch(API + "/foods/search?query=" + encodeURIComponent(query), { headers: authHeaders() });
+      const foods = await res.json();
+      if (!foods.length) { resultsEl.innerHTML = '<p class="empty-msg">No matches. Try a simpler term.</p>'; return; }
+
+        resultsEl.innerHTML = foods.map((f, i) => `
+        <div class="result-card" id="result-${i}" onclick="expandFood(${i}, '${f.usda_id}')">
+            <div class="food-emoji-tile">${foodEmoji(f.name)}</div>
+            <div class="food-info">
+            <p class="food-name">${escapeHtml(f.name)}</p>
+            <p class="food-meta">${escapeHtml(f.brand_owner ? f.brand_owner : (f.data_type || ""))}</p>
+            </div>
+            <div id="log-form-${i}" class="log-form" onclick="event.stopPropagation()"></div>
+        </div>
+        `).join("");
+    } catch (e) {
+      resultsEl.innerHTML = '<p class="empty-msg">Search failed. Check your connection.</p>';
+    }
+  }
+
+  async function expandFood(idx, usdaId) {
+    const card = document.getElementById("result-" + idx);
+    const formEl = document.getElementById("log-form-" + idx);
+    const alreadyOpen = card.classList.contains("expanded");
+
+    document.querySelectorAll(".result-card").forEach(c => c.classList.remove("expanded"));
+    document.querySelectorAll(".log-form").forEach(f => f.classList.remove("show"));
+    if (alreadyOpen) return;
+
+    card.classList.add("expanded");
+    formEl.innerHTML = '<p class="log-preview">Loading nutrition facts...</p>';
+    formEl.classList.add("show");
+
+    try {
+      const res = await fetch(API + "/foods/" + usdaId, { headers: authHeaders() });
+      const food = await res.json();
+
+      formEl.innerHTML = `
+        <p class="log-preview" style="font-weight:600; color:var(--ink); margin-bottom:6px;">${escapeHtml(food.name)}</p>
+        <p class="log-preview" id="preview-${idx}">100g &rarr; <strong>${Math.round(food.calories_per_100g)} kcal</strong></p>
+        <div class="log-form-row">
+          <input type="number" id="qty-${idx}" value="100" min="1" oninput="updatePreview(${idx}, ${food.calories_per_100g})">
+          <select id="meal-${idx}">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snack">Snack</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="logFood(${food.id}, ${idx})">Add to log</button>
+      `;
+    } catch (e) {
+      formEl.innerHTML = '<p class="log-preview">Could not load details.</p>';
+    }
+  }
+
+
+    function resetAppState() {
+    // Clear chat history
+    document.getElementById("chat-scroll").innerHTML = "";
+
+    // Clear profile fields back to blank/default
+    document.getElementById("p-username").value = "";
+    document.getElementById("p-dob").value = "";
+    document.getElementById("p-gender").value = "male";
+    document.getElementById("p-weight").value = "";
+    document.getElementById("p-height").value = "";
+    document.getElementById("p-activity").value = "sedentary";
+    document.getElementById("p-goal").value = "maintenance";
+
+    // Clear search results
+    document.getElementById("search-results").innerHTML = "";
+    document.getElementById("search-input").value = "";
+
+    currentTargets = null;
+    }
+
+  function updatePreview(idx, calPer100g) {
+    const qty = parseFloat(document.getElementById("qty-" + idx).value) || 0;
+    const cal = Math.round((qty / 100) * calPer100g);
+    document.getElementById("preview-" + idx).innerHTML = qty + "g &rarr; <strong>" + cal + " kcal</strong>";
+  }
+
+  async function logFood(savedFoodId, idx) {
+    const qty = parseFloat(document.getElementById("qty-" + idx).value) || 100;
+    const meal = document.getElementById("meal-" + idx).value;
+
+    try {
+      const res = await fetch(API + "/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ saved_food_id: savedFoodId, quantity_g: qty, meal_type: meal })
+      });
+      if (!res.ok) { const err = await res.json(); throw new Error(err.detail || "Could not log food."); }
+      showToast("Added to your log.");
+      switchView("today");
+    } catch (e) {
+      showToast(e.message, true);
+    }
+  }
+
+  function addBubble(text, cls) {
+    const scroll = document.getElementById("chat-scroll");
+    const div = document.createElement("div");
+    div.className = "bubble " + cls;
+    div.textContent = text;
+    scroll.appendChild(div);
+    scroll.scrollTop = scroll.scrollHeight;
+    return div;
+  }
+
+    async function explainToday() {
+    const loadingBubble = addBubble("Reading today's log...", "ai loading");
+    try {
+        const res = await fetch(API + "/me/explain-today", { method: "POST", headers: authHeaders() });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Something went wrong.");
+        loadingBubble.textContent = data.answer;
+        loadingBubble.classList.remove("loading");
+    } catch (e) {
+        loadingBubble.textContent = e.message;
+        loadingBubble.classList.remove("loading");
+    }
+    }
+
+  async function askCoach() {
+    const input = document.getElementById("coach-input");
+    const question = input.value.trim();
+    if (!question) return;
+
+    addBubble(question, "user");
+    input.value = "";
+    const loadingBubble = addBubble("Thinking...", "ai loading");
+
+    try {
+      const res = await fetch(API + "/me/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ question })
+      });
+      const data = await res.json();
+      loadingBubble.textContent = data.answer;
+      loadingBubble.classList.remove("loading");
+    } catch (e) {
+      loadingBubble.textContent = "Could not reach the coach right now.";
+      loadingBubble.classList.remove("loading");
+    }
+  }
+
+ async function saveProfile() {
+    const payload = {
+      username: document.getElementById("p-username").value || null,
+      dob: document.getElementById("p-dob").value || null,
+      gender: document.getElementById("p-gender").value,
+      weight_kg: parseFloat(document.getElementById("p-weight").value) || null,
+      height_cm: parseFloat(document.getElementById("p-height").value) || null,
+      activity_level: document.getElementById("p-activity").value,
+      goal: document.getElementById("p-goal").value,
+    };
+    try {
+      const res = await fetch(API + "/me/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) { const err = await res.json(); throw new Error(err.detail || "Could not save profile."); }
+      const updated = await res.json();
+      const displayName = updated.username || updated.email.split("@")[0];
+      document.getElementById("greeting-text").textContent = "Hey " + displayName;
+      showToast("Profile saved.");
+      await loadTargetsAndToday();
+    } catch (e) {
+      showToast(e.message, true);
+    }
+}
+
+  if (token) { enterApp().catch(() => logout()); }
+</script>
+
+</body>
+</html>

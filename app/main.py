@@ -1,18 +1,29 @@
+# app/main.py
+import os
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 from datetime import date, timedelta
 from typing import List, Optional
+import httpx
 from pydantic import BaseModel
 
 from app.core.database import engine, Base, get_db
+from app.core.config import settings
 from app.models import models
 from app.services import auth_service, food_service, nutrition_service, llm_service
 
-Base.metadata.create_all(bind=engine)
+os.makedirs("static", exist_ok=True)
 
 app = FastAPI(title="NutriTrack API")
+
+USDA_SEARCH_URL = f"{settings.BASE_URL}/search"
+
+Base.metadata.create_all(bind=engine)
+
 security_scheme = HTTPBearer()
 
 # --- Pydantic Schemas ---
@@ -25,6 +36,7 @@ class Token(BaseModel):
     token_type: str
 
 class ProfileUpdate(BaseModel):
+    username: Optional[str] = None
     dob: Optional[date] = None
     gender: Optional[str] = None
     weight_kg: Optional[float] = None
@@ -35,6 +47,7 @@ class ProfileUpdate(BaseModel):
 class UserResponse(BaseModel):
     id: int
     email: str
+    username: Optional[str] = None
     dob: Optional[date] = None
     gender: Optional[str] = None
     weight_kg: Optional[float] = None
@@ -167,6 +180,11 @@ def login(credentials: UserCreate, db: Session = Depends(get_db)):
     access_token = auth_service.create_access_token(data={"sub": user.email})
     return {"access_token": access_token, "token_type": "bearer"}
 
+# Get current user's profile
+@app.get("/me", response_model=UserResponse)
+def read_users_me(current_user: models.User = Depends(get_current_user)):
+    return current_user
+# Update current user's profile
 @app.patch("/me/profile", response_model=UserResponse)
 def update_profile(
     payload: ProfileUpdate,
@@ -200,8 +218,41 @@ def get_user_targets(
 
 # --- Food & Logging ---
 @app.get("/foods/search")
-async def search_foods(query: str, current_user: models.User = Depends(get_current_user)):
-    return await food_service.search_usda_foods(query)
+async def search_usda_foods(query: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            USDA_SEARCH_URL,
+            params={
+                "api_key": settings.USDA_API_KEY, 
+                "query": query, 
+                "pageSize": 10
+            }
+        )
+        if response.status_code != 200:
+            return []
+        
+        raw_foods = response.json().get("foods", [])
+        
+        # Sanitize raw USDA response into clean summary objects
+        results = []
+        for food in raw_foods:
+            results.append({
+                "usda_id": str(food.get("fdcId")),
+                "name": food.get("description"),  # USDA calls it "description", we normalize to "name"
+                "data_type": food.get("dataType"),
+                "brand_owner": food.get("brandOwner") or food.get("brandName") or None
+            })
+
+        
+        DATA_TYPE_PRIORITY = {
+            "Survey (FNDDS)": 0,
+            "Foundation": 1,
+            "SR Legacy": 2,
+            "Branded": 3,
+        }
+        results.sort(key=lambda f: DATA_TYPE_PRIORITY.get(f.get("data_type", ""), 4))
+            
+        return results
 
 @app.get("/foods/{usda_id}", response_model=FoodResponse)
 async def get_food_details(
@@ -337,3 +388,11 @@ def ask_nutrition_question(
         profile=profile_dict
     )
     return {"answer": answer}
+
+
+@app.get("/", response_class=FileResponse)
+def read_root():
+    return FileResponse("static/index.html")
+
+# Mount static files directory
+app.mount("/static", StaticFiles(directory="static"), name="static")
