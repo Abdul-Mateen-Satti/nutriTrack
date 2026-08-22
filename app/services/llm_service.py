@@ -123,7 +123,7 @@ Recent Food Logs (Multi-Day Window, day-by-day breakdown):
 def explain_daily_log(daily_summary: dict, targets: dict, gender: str = "male") -> str:
     context = format_daily_context(daily_summary, targets, gender)
     response = client.chat.completions.create(
-        model="llama-3.1-8b-instant",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"Here is my daily log and targets:\n{context}\n\nGive me a quick read on today."}
@@ -136,7 +136,7 @@ def explain_daily_log(daily_summary: dict, targets: dict, gender: str = "male") 
 def answer_nutrition_question(question: str, recent_logs: list, targets: dict, profile: dict) -> str:
     context = format_weekly_context(recent_logs, targets, profile)
     response = client.chat.completions.create(
-        model="llama-3.1-8b-instant",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"My contextual data:\n{context}\n\nQuestion: {question}"}

@@ -218,41 +218,11 @@ def get_user_targets(
 
 # --- Food & Logging ---
 @app.get("/foods/search")
-async def search_usda_foods(query: str):
-    async with httpx.AsyncClient() as client:
-        response = await client.get(
-            USDA_SEARCH_URL,
-            params={
-                "api_key": settings.USDA_API_KEY, 
-                "query": query, 
-                "pageSize": 10
-            }
-        )
-        if response.status_code != 200:
-            return []
-        
-        raw_foods = response.json().get("foods", [])
-        
-        # Sanitize raw USDA response into clean summary objects
-        results = []
-        for food in raw_foods:
-            results.append({
-                "usda_id": str(food.get("fdcId")),
-                "name": food.get("description"),  # USDA calls it "description", we normalize to "name"
-                "data_type": food.get("dataType"),
-                "brand_owner": food.get("brandOwner") or food.get("brandName") or None
-            })
-
-        
-        DATA_TYPE_PRIORITY = {
-            "Survey (FNDDS)": 0,
-            "Foundation": 1,
-            "SR Legacy": 2,
-            "Branded": 3,
-        }
-        results.sort(key=lambda f: DATA_TYPE_PRIORITY.get(f.get("data_type", ""), 4))
-            
-        return results
+async def search_foods_endpoint(query: str):
+    """Search USDA database by keyword."""
+    if not query.strip():
+        raise HTTPException(status_code=400, detail="Query string is required.")
+    return await food_service.search_usda_foods(query)
 
 @app.get("/foods/{usda_id}", response_model=FoodResponse)
 async def get_food_details(

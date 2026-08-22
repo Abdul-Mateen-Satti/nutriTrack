@@ -635,41 +635,47 @@ async function enterApp() {
     }
   }
 
-  async function expandFood(idx, usdaId) {
-    const card = document.getElementById("result-" + idx);
-    const formEl = document.getElementById("log-form-" + idx);
-    const alreadyOpen = card.classList.contains("expanded");
+async function expandFood(idx, usdaId) {
+  const card = document.getElementById("result-" + idx);
+  const formEl = document.getElementById("log-form-" + idx);
+  const alreadyOpen = card.classList.contains("expanded");
 
-    document.querySelectorAll(".result-card").forEach(c => c.classList.remove("expanded"));
-    document.querySelectorAll(".log-form").forEach(f => f.classList.remove("show"));
-    if (alreadyOpen) return;
+  document.querySelectorAll(".result-card").forEach(c => c.classList.remove("expanded"));
+  document.querySelectorAll(".log-form").forEach(f => f.classList.remove("show"));
+  if (alreadyOpen) return;
 
-    card.classList.add("expanded");
-    formEl.innerHTML = '<p class="log-preview">Loading nutrition facts...</p>';
-    formEl.classList.add("show");
+  card.classList.add("expanded");
+  formEl.innerHTML = '<p class="log-preview">Loading nutrition facts...</p>';
+  formEl.classList.add("show");
 
-    try {
-      const res = await fetch(API + "/foods/" + usdaId, { headers: authHeaders() });
-      const food = await res.json();
+  try {
+    const res = await fetch(API + "/foods/" + usdaId, { headers: authHeaders() });
+    if (!res.ok) throw new Error("not available");
+    const food = await res.json();
 
-      formEl.innerHTML = `
-        <p class="log-preview" style="font-weight:600; color:var(--ink); margin-bottom:6px;">${escapeHtml(food.name)}</p>
-        <p class="log-preview" id="preview-${idx}">100g &rarr; <strong>${Math.round(food.calories_per_100g)} kcal</strong></p>
-        <div class="log-form-row">
-          <input type="number" id="qty-${idx}" value="100" min="1" oninput="updatePreview(${idx}, ${food.calories_per_100g})">
-          <select id="meal-${idx}">
-            <option value="breakfast">Breakfast</option>
-            <option value="lunch">Lunch</option>
-            <option value="dinner">Dinner</option>
-            <option value="snack">Snack</option>
-          </select>
-        </div>
-        <button class="btn-primary" onclick="logFood(${food.id}, ${idx})">Add to log</button>
-      `;
-    } catch (e) {
-      formEl.innerHTML = '<p class="log-preview">Could not load details.</p>';
+    if (typeof food.calories_per_100g !== "number" || isNaN(food.calories_per_100g)) {
+      formEl.innerHTML = '<p class="log-preview">Nutrition data isn\'t available for this item — try a different result.</p>';
+      return;
     }
+
+    formEl.innerHTML = `
+      <p class="log-preview" style="font-weight:600; color:var(--ink); margin-bottom:6px;">${escapeHtml(food.name)}</p>
+      <p class="log-preview" id="preview-${idx}">100g &rarr; <strong>${Math.round(food.calories_per_100g)} kcal</strong></p>
+      <div class="log-form-row">
+        <input type="number" id="qty-${idx}" value="100" min="1" oninput="updatePreview(${idx}, ${food.calories_per_100g})">
+        <select id="meal-${idx}">
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+          <option value="snack">Snack</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="logFood(${food.id}, ${idx})">Add to log</button>
+    `;
+  } catch (e) {
+    formEl.innerHTML = '<p class="log-preview">This item isn\'t available right now — try a different result.</p>';
   }
+}
 
 
     function resetAppState() {
